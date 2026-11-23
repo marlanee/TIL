@@ -1,4 +1,4 @@
-a = [0, 0, 0, 0]
+a = False
+b = True
 
-a[1:2] += 1
-print(a)
+print(not a, not b)
