@@ -2,6 +2,7 @@
 1. 혼합 Lazy propagtion
 2. 연산 순서의 역전
 3. 혼합 push() 백지 구현
+4. 혼합 range_update() 백지 구현
 """
 
 # 3.
@@ -45,3 +46,32 @@ def push(node, start, end):
         lazy[right] = [0, insert]
 
     lazy[node] = [0, None]
+
+def range_update(node, start, end, left, right, value, mode):
+    if start > right or end < left:
+        return
+    if left <= start and end <= right:
+        if mode == 'add':
+            if lazy[node][1] is not None:
+                lazy[node][1] += value
+            else:
+                lazy[node][0] += value
+            tree[node] += (end - start + 1) * value
+        elif mode == 'assign':
+            lazy[node] = [0, value]
+            tree[node] = (end - start + 1) * value
+
+        return
+
+    mid = (start + end) // 2
+    left_node = node * 2
+    right_node = node * 2 + 1
+
+    push(node, start, end)
+
+    range_update(left_node, start, mid, left, right, value, mode)
+    range_update(right_node, mid + 1, end, left, right, value, mode)
+
+    tree[node] = tree[left_node] + tree[right_node]
+
+        
