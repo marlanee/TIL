@@ -1,91 +1,64 @@
-# 261124. 아기 상어 G3
-# 1차 시도: FAIL(40분) + 힌트 참조 20분 PASS
-# 12. 1. 복습 필요
+# 261126. 파티. G3
+# 1차 시도: FAIL(40분) / 힌트 참조 20분
+# 구현은 성공했으나 시간복잡도가 너무 길었음 / 역방향 그래프를 만드는 게 핵심이었음.
 
 """
-목표: N x N 공간이 있다
-    1. 물고기 M마리, 아기 상어 1마리가 있다
-    2. 아기 상어는 자기보다 작은 물고기만 먹을 수 있다
-    3. 아기 상어는 자기보다 큰 물고기가 있는 칸은 지나갈 수 없다
-    4. 같은 크기면 지나갈수만 있다.
-    5. 아기 상어는 가장 가까운 물고기를 먹으러 간다
-        1. 만약 거리가 같은 물고기가 여러마리면, 가장 위에 있는 물고기를 먹는다
-        2. 그 중에서도 같은 거리면, 왼쪽에 있는 물고기를 먹는다.
-    6. 아기 상어는 자신의 크기와 같은 수의 물고기를 먹으면 크기가 1 증가한다.
-    7. 먹을 수 있는 모든 물고기를 먹을때까지 걸리는 시간을 구하라
-핵심로직: N 크기가 20 이하이므로 뭘 써도 되긴 하겠다.
-    1. Multi-source BFS 좋아보인다. / 구현이 힘들다. 기각
-    2. DFS로 풀자. 가장 가까운 물고기 찾기.
-    3. 상어보다 작은 물고기만 찾기. 가장 위, 좌측에 있는 물고기로 갱신하기
+목표: N개의 마을에 N명의 학생이 살고 있다.
+    1. N명의 학생이 임의의 마을 X에 모여서 파티를 벌인다
+    2. 마을 사이에는 M개의 단방향 도로가 있고, 길을 지나는데 일정한 시간이 소요된다
+    3. 파티에 참석하기 위해 모든 학생들은 최단 경로로 이동한다
+    4. 파티가 종료되면 최단 경로로 각자의 마을로 복귀한다
+    5. 이 때, 가장 많은 시간을 소비하는 학생이 누구인지 구하라.
+핵심 로직:
+    1. 모든 지점으로부터 X까지의 최단 도착 시간, X부터 모든 지점까지의 최단 도착 시간의 합을 구해야 한다
+    2. 그 중에서 최댓값을 구해야 한다
+    3. 이 로직을 구현할 수 있는 알고리즘은? / 1. 다익스트라 2. 플로이드 워셜
+    4. 다익스트라가 시간복잡도가 더 낮아 보인다.
+    5. 다익스트라를 사용하기 위해서 데이터를 어떻게 전처리 해야되는가?
+    6. 딕셔너리. 시작점을 key값으로 두고, [(끝점, 비용)]을 value로 둔다.
+    7. dist 리스트에는 크기가 N이며 시작 마을은 비용이 0이다.
+    8. 완료되면 X에서 역으로 시작 마을까지의 다익스트라 값을 찾는다.
+    9. cost 리스트에는 왕복 비용을 담는다.
+    10. max(cost)값을 출력하면 되겠다.
+
 """
-from collections import deque
 
-def bfs(r, c, size):
-    visited = [[False] * N for _ in range(N)]
-    visited[r][c] = True
+from heapq import heappop, heappush
 
-    q = deque([(r, c, 0)])
+def dijkstra(start_point, road):
+    dist = [float('inf')] * (N + 1)
+    dist[start_point] = 0
 
-    fish = []
+    heap = [(0, start_point)]
 
-    while q:
-        cr, cc, dist = q.popleft()
+    while heap:
+        cost, start = heappop(heap)
 
-        for d in range(4):
-            nr = cr + dr[d]
-            nc = cc + dc[d]
+        if cost > dist[start]:
+            continue
 
-            if not (0 <= nr < N and 0 <= nc < N):
-                continue
+        for i in road.get(start, []):
+            road_cost, next_start = i
 
-            if visited[nr][nc]:
-                continue
+            new_cost = cost + road_cost
 
-            if grid[nr][nc] > size:
-                continue
+            if new_cost < dist[next_start]:
+                dist[next_start] = new_cost
+                heappush(heap, (new_cost, next_start))
 
-            visited[nr][nc] = True
-            q.append((nr, nc, dist + 1))
+    return dist
 
-            if 0 < grid[nr][nc] < size:
-                fish.append((dist + 1, nr, nc))
+N, M, X = map(int, input().split())
+roads = {}
+reverse_roads = {}
 
-    if not fish:
-        return None
+for _ in range(M):
+    start, end, cost = map(int, input().split())
 
-    return min(fish)
+    roads.setdefault(start, []).append((cost, end))
+    reverse_roads.setdefault(end, []).append((cost, start))
 
+go = dijkstra(X, reverse_roads)
+back = dijkstra(X, roads)
 
-
-dr = [1, -1, 0, 0]
-dc = [0, 0, 1, -1]
-
-N = int(input())
-grid = [list(map(int ,input().split())) for _ in range(N)]
-
-for i in range(N):
-    for j in range(N):
-        if grid[i][j] == 9:
-            r, c = i, j
-            grid[i][j] = 0
-            break
-
-time = 0
-shark = 2
-count = 0
-
-while True:
-    result = bfs(r, c, shark)
-
-    if result is None:
-        break
-
-    dist, r, c = result
-    time += dist
-    grid[r][c] = 0
-    count += 1
-    if count == shark:
-        shark += 1
-        count = 0
-
-print(time)
+print(max(go[i] + back[i] for i in range(1, N + 1)))
